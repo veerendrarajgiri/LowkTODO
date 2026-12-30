@@ -1,0 +1,514 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#0B0C0E" id="meta-theme-color" />
+  <meta name="description" content="Lowk — editorial offline-first tasks, habits, and custom interval nudges." />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Lowk" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="apple-touch-icon" href="./icons/icon-192.png" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,400;0,600;1,400&family=DM+Sans:wght@400;500;600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <title>Lowk</title>
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <!-- Foreground Floating Nudge Banner -->
+  <div id="nudge-banner" class="nudge-banner hidden" role="alert" aria-live="assertive">
+    <div class="nudge-banner-icon" aria-hidden="true">
+      <svg viewBox="0 0 64 64" width="24" height="24">
+        <rect width="64" height="64" rx="14" fill="#0E1116"/>
+        <circle cx="32" cy="32" r="17" fill="none" stroke="#F2F4F8" stroke-width="2.2" opacity="0.92"/>
+        <circle cx="44" cy="20" r="3.6" fill="#38BDF8"/>
+      </svg>
+    </div>
+    <div class="nudge-banner-copy">
+      <span class="nudge-banner-title" id="nudge-banner-title">Lowk</span>
+      <span class="nudge-banner-body" id="nudge-banner-body"></span>
+    </div>
+    <button class="icon-close" id="btn-close-banner" type="button" aria-label="Dismiss nudge">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+        <path d="M18 6L6 18M6 6l12 12"></path>
+      </svg>
+    </button>
+  </div>
+
+  <!-- Slide-Out Drawer Backdrop -->
+  <div class="drawer-backdrop hidden" id="drawer-backdrop"></div>
+
+  <!-- Slide-Out Navigation Drawer -->
+  <aside class="nav-drawer" id="nav-drawer" aria-label="Main navigation" aria-hidden="true">
+    <div class="drawer-header">
+      <div class="drawer-brand">
+        <svg class="orbit-logo" viewBox="0 0 64 64" fill="none" aria-hidden="true">
+          <rect width="64" height="64" rx="15" fill="#0E1116"/>
+          <circle cx="32" cy="32" r="16.5" stroke="#F2F4F8" stroke-width="2.2" opacity="0.92"/>
+          <circle cx="43.7" cy="20.3" r="3.4" fill="#38BDF8"/>
+        </svg>
+        <span class="brand-serif">Lowk</span>
+      </div>
+      <button class="icon-close" id="btn-close-drawer" type="button" aria-label="Close menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round">
+          <path d="M18 6L6 18M6 6l12 12"></path>
+        </svg>
+      </button>
+    </div>
+
+    <nav class="drawer-nav">
+      <button class="drawer-link active" data-nav-view="home" type="button">
+        <span>Home</span>
+      </button>
+      <button class="drawer-link" data-nav-view="urgent" type="button">
+        <span>Do Right Now</span>
+        <span class="mono-count" id="nav-count-urgent">0</span>
+      </button>
+      <button class="drawer-link" data-nav-view="important" type="button">
+        <span>Imp Tasks</span>
+        <span class="mono-count" id="nav-count-important">0</span>
+      </button>
+      <button class="drawer-link" data-nav-view="daily" type="button">
+        <span>Daily Tasks</span>
+        <span class="mono-count" id="nav-count-daily">0/0</span>
+      </button>
+
+      <div class="drawer-divider"></div>
+
+      <div class="drawer-section-label">
+        <span>Custom Lists</span>
+        <button class="drawer-add-btn" id="btn-drawer-new-list" type="button">+ New</button>
+      </div>
+      <div id="drawer-custom-lists" class="drawer-custom-lists"></div>
+
+      <div class="drawer-divider"></div>
+
+      <button class="drawer-link" data-nav-view="nudges" type="button">
+        <span>Nudges</span>
+      </button>
+      <button class="drawer-link" data-nav-view="settings" type="button">
+        <span>Settings</span>
+      </button>
+    </nav>
+
+    <div class="drawer-footer">
+      <span class="mono-label" id="drawer-date"></span>
+      <button class="text-btn" id="btn-drawer-theme" type="button">Light Mode</button>
+    </div>
+  </aside>
+
+  <!-- Full-Screen App Shell -->
+  <div class="app-shell">
+    <!-- Minimal Floating / Sticky Top Bar -->
+    <header class="app-topbar" id="app-topbar">
+      <button class="menu-btn" id="btn-open-drawer" type="button" aria-label="Open navigation menu" aria-expanded="false">
+        <span class="menu-line"></span>
+        <span class="menu-line short"></span>
+      </button>
+
+      <div class="topbar-actions" id="topbar-actions">
+        <button class="theme-toggle-min" id="btn-theme" type="button" aria-label="Toggle theme" title="Toggle Dark / Light">
+          <span id="theme-toggle-label">Paper</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- View 0: Ultra-Minimal Full-Bleed Home Page -->
+    <section class="view view-home active" id="view-home" aria-label="Home">
+      <div class="home-wallpaper" id="home-wallpaper"></div>
+      <div class="home-scrim" id="home-scrim"></div>
+      <div class="home-stage">
+        <div class="home-stat-group">
+          <div class="home-stat" data-jump-view="urgent" role="button" tabindex="0" aria-label="Open active tasks">
+            <span class="hero-number" id="home-tasks-count">0</span>
+            <span class="hero-label">Tasks</span>
+          </div>
+          <div class="home-stat-rule" aria-hidden="true"></div>
+          <div class="home-stat" data-jump-view="daily" role="button" tabindex="0" aria-label="Open daily tasks">
+            <span class="hero-number" id="home-daily-count">0 / 0</span>
+            <span class="hero-label">Daily Tasks</span>
+          </div>
+        </div>
+
+        <!-- Home Minimal Widgets: Simple Calendar & 365-Day Year Tracker -->
+        <div class="home-widgets">
+          <div class="home-calendar" aria-label="Current month calendar">
+            <div class="home-cal-head">
+              <span class="mono-label" id="home-cal-month">December 2026</span>
+            </div>
+            <div class="home-cal-weekdays">
+              <span>S</span><span>M</span><span>T</span><span>W</span><span>T</span><span>F</span><span>S</span>
+            </div>
+            <div class="home-cal-grid" id="home-cal-grid"></div>
+          </div>
+
+          <div class="home-year-tracker" aria-label="365-Day Year Tracker">
+            <div class="year-tracker-top">
+              <span class="year-tracker-count" id="year-tracker-count">364 / 365</span>
+              <span class="mono-label" id="year-tracker-year">2026</span>
+            </div>
+            <div class="year-progress-track">
+              <div class="year-progress-fill" id="year-progress-fill"></div>
+            </div>
+            <span class="mono-label year-tracker-sub" id="year-tracker-sub">1 day remaining</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Non-Home Editorial Content Container -->
+    <main class="page-main" id="page-main">
+      <!-- 3-Day Deadline Alert Line (only shown on task views, never on Home) -->
+      <div id="alert-strip" class="alert-line hidden" role="status" aria-live="polite">
+        <button class="alert-line-btn" id="btn-alert-jump" type="button">
+          <span class="alert-dot"></span>
+          <span id="alert-strip-text"></span>
+        </button>
+        <button class="text-btn" id="btn-alert-enable" type="button">Enable alerts</button>
+      </div>
+
+      <!-- View 1: Do Right Now / Hard Deadline -->
+      <section class="view page-view" id="view-urgent" aria-label="Do Right Now">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Do Right Now</h1>
+            <p class="page-subtitle">Hard deadlines and urgent priorities</p>
+          </div>
+          <button class="btn-outline" data-open-new-task="urgent" type="button">+ New Task</button>
+        </div>
+        <div class="task-list" id="urgent-task-list"></div>
+      </section>
+
+      <!-- View 2: Imp Tasks -->
+      <section class="view page-view" id="view-important" aria-label="Imp Tasks">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Imp Tasks</h1>
+            <p class="page-subtitle">Important work promoted from your lists</p>
+          </div>
+          <button class="btn-outline" data-open-new-task="important" type="button">+ New Task</button>
+        </div>
+        <div class="task-list" id="important-task-list"></div>
+      </section>
+
+      <!-- View 3: Daily Tasks & Consistency Calendar -->
+      <section class="view page-view" id="view-daily" aria-label="Daily Tasks and Consistency Calendar">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Daily Tasks</h1>
+            <p class="page-subtitle">Resets automatically at midnight</p>
+          </div>
+          <button class="btn-outline" data-open-new-task="daily" type="button">+ New Habit</button>
+        </div>
+
+        <div class="task-list daily-today-list" id="daily-task-list"></div>
+
+        <div class="section-break">
+          <h2 class="section-heading">Consistency Calendar</h2>
+          <div class="month-controls">
+            <button class="icon-close" id="btn-prev-month" type="button" aria-label="Previous month">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>
+            </button>
+            <span class="mono-label" id="calendar-month-label">December 2026</span>
+            <button class="icon-close" id="btn-next-month" type="button" aria-label="Next month">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>
+            </button>
+          </div>
+        </div>
+
+        <div class="calendar-summary" id="calendar-stats"></div>
+        <div class="calendar-habits-grid" id="calendar-habits-list"></div>
+      </section>
+
+      <!-- View 4: Custom Topic List Detail -->
+      <section class="view page-view" id="view-topic" aria-label="Custom Topic List">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title" id="topic-view-title">List</h1>
+            <p class="page-subtitle">Promote items to Imp Tasks or Do Right Now in one click</p>
+          </div>
+          <div class="page-header-actions">
+            <button class="text-btn" id="btn-edit-current-topic" type="button">Edit List</button>
+            <button class="btn-outline" id="btn-add-topic-task" type="button">+ New Task</button>
+          </div>
+        </div>
+        <div class="task-list" id="topic-task-list"></div>
+      </section>
+
+      <!-- View 5: Nudges -->
+      <section class="view page-view" id="view-nudges" aria-label="Nudges">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Nudges</h1>
+            <p class="page-subtitle">Custom recurring alerts with exact raw text preserved</p>
+          </div>
+          <div class="page-header-actions">
+            <button class="btn-outline" id="btn-new-nudge" type="button">+ New Nudge</button>
+          </div>
+        </div>
+
+        <div class="status-line">
+          <div>
+            <span class="row-label">Notification Permission</span>
+            <span class="row-sub" id="notif-status-text">Checking...</span>
+          </div>
+          <div class="status-right">
+            <span class="mono-label" id="notif-status-badge">Default</span>
+            <button class="btn-outline hidden" id="btn-request-perm" type="button">Enable</button>
+          </div>
+        </div>
+
+        <div class="nudges-list" id="nudges-list"></div>
+      </section>
+
+      <!-- View 6: Settings -->
+      <section class="view page-view" id="view-settings" aria-label="Settings">
+        <div class="page-header">
+          <div>
+            <h1 class="page-title">Settings</h1>
+            <p class="page-subtitle">Appearance, Home wallpaper, quiet hours, and push fallback</p>
+          </div>
+        </div>
+
+        <!-- Home Background Uploader -->
+        <div class="settings-block">
+          <div class="settings-block-head">
+            <div>
+              <h2 class="settings-block-title">Home Background</h2>
+              <p class="row-sub">Upload an image from your gallery or PC. Compressed locally before saving.</p>
+            </div>
+            <div class="settings-btn-group">
+              <label class="btn-outline file-label" for="bg-upload-input">Upload Image</label>
+              <input class="sr-only" type="file" id="bg-upload-input" accept="image/*" />
+              <button class="text-btn hidden" id="btn-reset-bg" type="button">Reset to Default</button>
+            </div>
+          </div>
+
+          <div class="bg-controls">
+            <div class="bg-preview" id="bg-preview"></div>
+            <div class="slider-wrap">
+              <div class="slider-head">
+                <label class="row-label" for="bg-dim-slider">Overlay Dim</label>
+                <span class="mono-label" id="bg-dim-value">52%</span>
+              </div>
+              <input type="range" id="bg-dim-slider" min="10" max="85" value="52" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Theme -->
+        <div class="settings-block">
+          <div class="settings-inline">
+            <div>
+              <h2 class="settings-block-title">Appearance</h2>
+              <p class="row-sub">Matte Ink (Dark) or Warm Paper (Light)</p>
+            </div>
+            <button class="btn-outline" id="btn-settings-theme" type="button">Switch to Light</button>
+          </div>
+        </div>
+
+        <!-- Quiet Hours -->
+        <div class="settings-block">
+          <div class="settings-inline">
+            <div>
+              <h2 class="settings-block-title">Quiet Hours</h2>
+              <p class="row-sub" id="quiet-hours-status">Silence recurring nudges automatically</p>
+            </div>
+            <label class="switch" aria-label="Toggle Quiet Hours">
+              <input type="checkbox" id="quiet-enabled-toggle" />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+          <div class="time-grid" id="quiet-times-row">
+            <div class="field">
+              <label for="quiet-start-input">Start</label>
+              <input type="time" id="quiet-start-input" value="00:00" />
+            </div>
+            <div class="field">
+              <label for="quiet-end-input">End</label>
+              <input type="time" id="quiet-end-input" value="07:30" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Background Push (ntfy.sh) -->
+        <div class="settings-block">
+          <details class="ntfy-details">
+            <summary class="settings-inline">
+              <div>
+                <h2 class="settings-block-title">Background Push (ntfy.sh)</h2>
+                <p class="row-sub">Optional fallback for locked-screen pushes</p>
+              </div>
+              <span class="mono-label">Toggle</span>
+            </summary>
+            <div class="ntfy-body">
+              <div class="settings-inline">
+                <span class="row-sub">POST triggered nudges to topic URL</span>
+                <label class="switch" aria-label="Enable ntfy.sh push">
+                  <input type="checkbox" id="ntfy-enabled-toggle" />
+                  <span class="switch-slider"></span>
+                </label>
+              </div>
+              <div class="field">
+                <label for="ntfy-url-input">Topic URL</label>
+                <input type="url" id="ntfy-url-input" placeholder="https://ntfy.sh/your-private-topic" autocomplete="off" spellcheck="false" />
+              </div>
+            </div>
+          </details>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Modal Backdrop -->
+  <div class="modal-backdrop hidden" id="modal-backdrop"></div>
+
+  <!-- Sheet 1: Add / Edit Task -->
+  <div class="sheet hidden" id="task-sheet" role="dialog" aria-modal="true" aria-labelledby="task-sheet-title">
+    <div class="sheet-header">
+      <h2 id="task-sheet-title">New Task</h2>
+      <button class="icon-close" data-close-sheet type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <form id="task-form" class="sheet-form" autocomplete="off">
+      <input type="hidden" id="task-id-input" />
+      <div class="field">
+        <label for="task-title-input">Task name</label>
+        <input type="text" id="task-title-input" placeholder="What needs to get done?" required maxlength="120" />
+      </div>
+      <div class="field">
+        <label for="task-notes-input">Notes <span class="label-opt">Optional</span></label>
+        <textarea id="task-notes-input" rows="3" placeholder="Context, details, or steps..."></textarea>
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="task-list-select">List</label>
+          <select id="task-list-select"></select>
+        </div>
+        <div class="field" id="deadline-field">
+          <label for="task-deadline-input">Deadline <span class="label-opt">Optional</span></label>
+          <input type="date" id="task-deadline-input" />
+        </div>
+      </div>
+      <p class="field-note hidden" id="daily-hint">Daily tasks reset automatically at midnight and track in the consistency calendar.</p>
+      <div class="sheet-actions">
+        <button type="button" class="text-btn danger hidden" id="btn-delete-task">Delete</button>
+        <div class="sheet-actions-right">
+          <button type="button" class="text-btn" data-close-sheet>Cancel</button>
+          <button type="submit" class="btn-solid" id="btn-save-task">Save Task</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Sheet 2: Create / Rename Custom List -->
+  <div class="sheet hidden" id="list-sheet" role="dialog" aria-modal="true" aria-labelledby="list-sheet-title">
+    <div class="sheet-header">
+      <h2 id="list-sheet-title">New List</h2>
+      <button class="icon-close" data-close-sheet type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <form id="list-form" class="sheet-form" autocomplete="off">
+      <input type="hidden" id="list-id-input" />
+      <div class="field">
+        <label for="list-name-input">List name</label>
+        <input type="text" id="list-name-input" placeholder="e.g., College, Side Projects, Errands" required maxlength="40" />
+      </div>
+      <div class="sheet-actions">
+        <button type="button" class="text-btn danger hidden" id="btn-delete-list">Delete List</button>
+        <div class="sheet-actions-right">
+          <button type="button" class="text-btn" data-close-sheet>Cancel</button>
+          <button type="submit" class="btn-solid" id="btn-save-list">Create</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Sheet 3: Add / Edit Nudge -->
+  <div class="sheet hidden" id="nudge-sheet" role="dialog" aria-modal="true" aria-labelledby="nudge-sheet-title">
+    <div class="sheet-header">
+      <h2 id="nudge-sheet-title">New Nudge</h2>
+      <button class="icon-close" data-close-sheet type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <form id="nudge-form" class="sheet-form" autocomplete="off">
+      <input type="hidden" id="nudge-id-input" />
+      <div class="field">
+        <label for="nudge-message-input">Exact popup message</label>
+        <input type="text" id="nudge-message-input" placeholder="e.g., BE CALM" required maxlength="140" autocapitalize="off" autocorrect="off" spellcheck="false" />
+      </div>
+      <div class="field">
+        <label for="nudge-title-input">Title <span class="label-opt">Default: Lowk</span></label>
+        <input type="text" id="nudge-title-input" placeholder="Lowk" maxlength="40" autocapitalize="off" autocorrect="off" spellcheck="false" />
+      </div>
+      <div class="field-row">
+        <div class="field">
+          <label for="nudge-interval-input">Every</label>
+          <input type="number" id="nudge-interval-input" min="1" max="999" value="30" required />
+        </div>
+        <div class="field">
+          <label for="nudge-unit-select">Unit</label>
+          <select id="nudge-unit-select">
+            <option value="minutes">Minutes</option>
+            <option value="hours">Hours</option>
+          </select>
+        </div>
+      </div>
+      <div class="field">
+        <label for="nudge-category-select">Category</label>
+        <select id="nudge-category-select">
+          <option value="Focus">Focus</option>
+          <option value="Hydration">Hydration</option>
+          <option value="Custom">Custom</option>
+        </select>
+      </div>
+      <div class="sheet-actions">
+        <button type="button" class="text-btn danger hidden" id="btn-delete-nudge">Delete</button>
+        <div class="sheet-actions-right">
+          <button type="button" class="text-btn" data-close-sheet>Cancel</button>
+          <button type="submit" class="btn-solid" id="btn-save-nudge">Save Nudge</button>
+        </div>
+      </div>
+    </form>
+  </div>
+
+  <!-- Sheet 4: Day Check-in Inspector -->
+  <div class="sheet hidden" id="day-sheet" role="dialog" aria-modal="true" aria-labelledby="day-sheet-title">
+    <div class="sheet-header">
+      <div>
+        <h2 id="day-sheet-title">Day Check-in</h2>
+        <p class="row-sub" id="day-sheet-subtitle"></p>
+      </div>
+      <button class="icon-close" data-close-sheet type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div id="day-sheet-content" class="day-sheet-list"></div>
+  </div>
+
+  <!-- Sheet 5: Deadline Alerts -->
+  <div class="sheet hidden" id="alerts-sheet" role="dialog" aria-modal="true" aria-labelledby="alerts-sheet-title">
+    <div class="sheet-header">
+      <div>
+        <h2 id="alerts-sheet-title">Deadline Alerts</h2>
+        <p class="row-sub">Tasks due within 3 days or overdue</p>
+      </div>
+      <button class="icon-close" data-close-sheet type="button" aria-label="Close">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg>
+      </button>
+    </div>
+    <div id="alerts-sheet-body" class="task-list"></div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast-container" id="toast-container" aria-live="polite"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
