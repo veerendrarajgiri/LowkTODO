@@ -269,7 +269,49 @@
         <div class="page-header">
           <div>
             <h1 class="page-title">Settings</h1>
-            <p class="page-subtitle">Appearance, Home wallpaper, quiet hours, and push fallback</p>
+            <p class="page-subtitle">Cloud sync, appearance, Home wallpaper, quiet hours, and push fallback</p>
+          </div>
+        </div>
+
+        <!-- Account & Cloud Sync -->
+        <div class="settings-block" id="sync-settings-block">
+          <div class="settings-block-head">
+            <div>
+              <h2 class="settings-block-title">Cloud Sync</h2>
+              <p class="row-sub" id="sync-account-sub">Sign in to sync tasks, habits, and nudges across devices.</p>
+            </div>
+            <span class="sync-status" id="sync-status-badge" data-state="local">LOCAL ONLY</span>
+          </div>
+
+          <form class="auth-form" id="auth-form" autocomplete="on">
+            <div class="field-row">
+              <div class="field">
+                <label for="auth-email-input">Email</label>
+                <input type="email" id="auth-email-input" placeholder="you@example.com" autocomplete="email" required />
+              </div>
+              <div class="field">
+                <label for="auth-password-input">Password</label>
+                <input type="password" id="auth-password-input" placeholder="••••••••" autocomplete="current-password" minlength="6" required />
+              </div>
+            </div>
+            <div class="auth-actions">
+              <div class="auth-btn-group">
+                <button class="btn-solid" id="btn-auth-signin" type="submit">Sign In</button>
+                <button class="btn-outline" id="btn-auth-signup" type="button">Sign Up</button>
+              </div>
+              <span class="auth-feedback" id="auth-feedback" aria-live="polite"></span>
+            </div>
+          </form>
+
+          <div class="auth-signed-in hidden" id="auth-signed-in">
+            <div class="auth-meta">
+              <span class="row-label" id="auth-user-email"></span>
+              <span class="mono-label" id="sync-last-updated">Ready</span>
+            </div>
+            <div class="auth-btn-group">
+              <button class="btn-outline" id="btn-sync-now" type="button">Sync Now</button>
+              <button class="text-btn danger" id="btn-auth-signout" type="button">Sign Out</button>
+            </div>
           </div>
         </div>
 
@@ -509,6 +551,8 @@
   <!-- Toast -->
   <div class="toast-container" id="toast-container" aria-live="polite"></div>
 
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./supabase-config.js"></script>
   <script src="./app.js"></script>
 </body>
 </html>

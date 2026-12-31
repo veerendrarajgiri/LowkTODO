@@ -185,11 +185,15 @@
     }
   }
 
-  function saveState() {
+  function saveState(options = {}) {
+    const { sync = true } = options;
     try {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
     } catch {
       showToast('Storage full — try a smaller wallpaper image.');
+    }
+    if (sync && !isApplyingRemote && currentUser && supabaseClient) {
+      scheduleCloudPush();
     }
   }
 
@@ -257,6 +261,19 @@
     quietHoursStatus: document.getElementById('quiet-hours-status'),
     ntfyEnabledToggle: document.getElementById('ntfy-enabled-toggle'),
     ntfyUrlInput: document.getElementById('ntfy-url-input'),
+    syncAccountSub: document.getElementById('sync-account-sub'),
+    syncStatusBadge: document.getElementById('sync-status-badge'),
+    authForm: document.getElementById('auth-form'),
+    authEmailInput: document.getElementById('auth-email-input'),
+    authPasswordInput: document.getElementById('auth-password-input'),
+    btnAuthSignIn: document.getElementById('btn-auth-signin'),
+    btnAuthSignUp: document.getElementById('btn-auth-signup'),
+    authFeedback: document.getElementById('auth-feedback'),
+    authSignedIn: document.getElementById('auth-signed-in'),
+    authUserEmail: document.getElementById('auth-user-email'),
+    syncLastUpdated: document.getElementById('sync-last-updated'),
+    btnSyncNow: document.getElementById('btn-sync-now'),
+    btnAuthSignOut: document.getElementById('btn-auth-signout'),
     nudgeBanner: document.getElementById('nudge-banner'),
     nudgeBannerTitle: document.getElementById('nudge-banner-title'),
     nudgeBannerBody: document.getElementById('nudge-banner-body'),
@@ -987,7 +1004,7 @@
       el.nudgeTitleInput.value = 'Lowk';
       el.nudgeIntervalInput.value = '30';
       el.nudgeUnitSelect.value = 'minutes';
-      el.nudgeCategorySelect.value = 'Social / Chill';
+      el.nudgeCategorySelect.value = 'Focus';
     }
     openSheet(el.nudgeSheet);
     setTimeout(() => el.nudgeMessageInput.focus(), 60);
@@ -1332,6 +1349,298 @@
     // Background & focus timers
     document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { checkDailyReset(); checkDueNudges(); } });
     window.addEventListener('focus', () => checkDueNudges());
+    window.addEventListener('online', () => { if (currentUser && pendingCloudPush) scheduleCloudPush(100); });
+
+    // Supabase Auth & Sync events
+    if (el.authForm) {
+      el.authForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        handleSignIn();
+      });
+    }
+    if (el.btnAuthSignUp) el.btnAuthSignUp.addEventListener('click', handleSignUp);
+    if (el.btnAuthSignOut) el.btnAuthSignOut.addEventListener('click', handleSignOut);
+    if (el.btnSyncNow) el.btnSyncNow.addEventListener('click', () => currentUser && pushStateToCloud());
+  }
+
+  /* =========================================================
+     SUPABASE AUTH, OFFLINE-FIRST SYNC & REALTIME
+     ========================================================= */
+  const SB_CFG = window.LOWK_SUPABASE_CONFIG || {
+    SUPABASE_URL: 'https://mnhbbmxgplxynsqbpazz.supabase.co',
+    SUPABASE_ANON_KEY: 'sb_publishable_fdQvl6q8xZgUgktloduBRQ_QKz9C7jV',
+    TABLE: 'lowk_state',
+    MAX_WALLPAPER_BYTES: 950 * 1024
+  };
+
+  let supabaseClient = null;
+  let currentUser = null;
+  let realtimeChannel = null;
+  let pushTimer = null;
+  let isApplyingRemote = false;
+  let pendingCloudPush = false;
+  let lastLocalPushIso = null;
+
+  function setSyncStatus(mode, text, lastUpdatedText = null) {
+    if (!el.syncStatusBadge) return;
+    el.syncStatusBadge.dataset.state = mode;
+    el.syncStatusBadge.textContent = text;
+    if (lastUpdatedText !== null && el.syncLastUpdated) {
+      el.syncLastUpdated.textContent = lastUpdatedText;
+    }
+  }
+
+  function setAuthFeedback(message, kind = '') {
+    if (!el.authFeedback) return;
+    el.authFeedback.textContent = message;
+    el.authFeedback.className = 'auth-feedback' + (kind ? ` is-${kind}` : '');
+  }
+
+  function renderAuthUI() {
+    if (!el.authForm || !el.authSignedIn) return;
+    if (currentUser) {
+      el.authForm.classList.add('hidden');
+      el.authSignedIn.classList.remove('hidden');
+      el.authUserEmail.textContent = currentUser.email || 'Signed in';
+      el.syncAccountSub.textContent = 'Synced in real time across your devices via Supabase.';
+    } else {
+      el.authForm.classList.remove('hidden');
+      el.authSignedIn.classList.add('hidden');
+      el.syncAccountSub.textContent = 'Sign in to sync tasks, habits, and nudges across devices.';
+      setSyncStatus('local', 'LOCAL ONLY', 'Ready');
+    }
+  }
+
+  function buildCloudPayload() {
+    const bgDataUrl = (state.homeBg && state.homeBg.dataUrl) || '';
+    const keepBg = bgDataUrl.length <= (SB_CFG.MAX_WALLPAPER_BYTES || 950 * 1024);
+    return {
+      theme: state.theme,
+      lastResetDate: state.lastResetDate,
+      homeBg: {
+        dataUrl: keepBg ? bgDataUrl : '',
+        dim: state.homeBg && typeof state.homeBg.dim === 'number' ? state.homeBg.dim : 52
+      },
+      quietHours: state.quietHours,
+      ntfy: state.ntfy,
+      nudges: state.nudges,
+      lists: state.lists,
+      tasks: state.tasks
+    };
+  }
+
+  function hydrateFromCloud(remoteData, updatedAtIso = null) {
+    if (!remoteData || typeof remoteData !== 'object') return;
+    isApplyingRemote = true;
+    try {
+      const localBgUrl = (state.homeBg && state.homeBg.dataUrl) || '';
+      const remoteBgUrl = (remoteData.homeBg && remoteData.homeBg.dataUrl) || '';
+      state = {
+        theme: remoteData.theme === 'light' ? 'light' : 'dark',
+        lastResetDate: remoteData.lastResetDate || toDateKey(),
+        notifiedLog: state.notifiedLog || {},
+        socialMode: false,
+        homeBg: {
+          dataUrl: remoteBgUrl || localBgUrl,
+          dim: remoteData.homeBg && typeof remoteData.homeBg.dim === 'number' ? remoteData.homeBg.dim : state.homeBg.dim
+        },
+        quietHours: {
+          enabled: Boolean(remoteData.quietHours && remoteData.quietHours.enabled),
+          start: (remoteData.quietHours && remoteData.quietHours.start) || '00:00',
+          end: (remoteData.quietHours && remoteData.quietHours.end) || '07:30'
+        },
+        ntfy: {
+          enabled: Boolean(remoteData.ntfy && remoteData.ntfy.enabled),
+          url: (remoteData.ntfy && remoteData.ntfy.url) || ''
+        },
+        nudges: Array.isArray(remoteData.nudges) ? remoteData.nudges : buildSeedNudges(),
+        lists: Array.isArray(remoteData.lists) ? remoteData.lists : [],
+        tasks: Array.isArray(remoteData.tasks) ? remoteData.tasks : []
+      };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      applyTheme(state.theme);
+      renderAll();
+      if (updatedAtIso) {
+        const ts = new Date(updatedAtIso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+        setSyncStatus('synced', 'SYNCED', `Updated ${ts}`);
+      } else {
+        setSyncStatus('synced', 'SYNCED');
+      }
+    } finally {
+      isApplyingRemote = false;
+    }
+  }
+
+  function scheduleCloudPush(delayMs = 500) {
+    if (!currentUser || !supabaseClient) return;
+    pendingCloudPush = true;
+    setSyncStatus('syncing', 'SYNCING...');
+    if (pushTimer) clearTimeout(pushTimer);
+    pushTimer = setTimeout(() => {
+      pushStateToCloud();
+    }, delayMs);
+  }
+
+  async function pushStateToCloud() {
+    if (!currentUser || !supabaseClient) return;
+    if (!navigator.onLine) {
+      pendingCloudPush = true;
+      setSyncStatus('error', 'OFFLINE', 'Will sync when back online');
+      return;
+    }
+    setSyncStatus('syncing', 'SYNCING...');
+    const nowIso = new Date().toISOString();
+    lastLocalPushIso = nowIso;
+    const { error } = await supabaseClient
+      .from(SB_CFG.TABLE)
+      .upsert(
+        { user_id: currentUser.id, data: buildCloudPayload(), updated_at: nowIso },
+        { onConflict: 'user_id' }
+      );
+    if (error) {
+      pendingCloudPush = true;
+      setSyncStatus('error', 'SYNC ERROR', error.message || 'Retry failed');
+      return;
+    }
+    pendingCloudPush = false;
+    const ts = new Date(nowIso).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    setSyncStatus('synced', 'SYNCED', `Saved ${ts}`);
+  }
+
+  async function pullOrSeedCloud() {
+    if (!currentUser || !supabaseClient) return;
+    setSyncStatus('syncing', 'SYNCING...');
+    const { data, error } = await supabaseClient
+      .from(SB_CFG.TABLE)
+      .select('data, updated_at')
+      .eq('user_id', currentUser.id)
+      .maybeSingle();
+
+    if (error) {
+      setSyncStatus('error', 'SYNC ERROR', error.message || 'Could not reach cloud');
+      return;
+    }
+    if (!data || !data.data) {
+      await pushStateToCloud();
+      showToast('Local data backed up to cloud.');
+    } else {
+      hydrateFromCloud(data.data, data.updated_at);
+    }
+  }
+
+  function unsubscribeRealtime() {
+    if (realtimeChannel && supabaseClient) {
+      supabaseClient.removeChannel(realtimeChannel);
+    }
+    realtimeChannel = null;
+  }
+
+  function subscribeRealtime(user) {
+    unsubscribeRealtime();
+    if (!user || !supabaseClient) return;
+    realtimeChannel = supabaseClient
+      .channel(`lowk-state-${user.id}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: SB_CFG.TABLE, filter: `user_id=eq.${user.id}` },
+        (payload) => {
+          const row = payload && payload.new;
+          if (!row || !row.data) return;
+          if (lastLocalPushIso && row.updated_at && Math.abs(new Date(row.updated_at) - new Date(lastLocalPushIso)) < 1500) {
+            return;
+          }
+          hydrateFromCloud(row.data, row.updated_at);
+        }
+      )
+      .subscribe();
+  }
+
+  async function handleSignedInUser(user) {
+    currentUser = user;
+    renderAuthUI();
+    if (!user) {
+      unsubscribeRealtime();
+      return;
+    }
+    await pullOrSeedCloud();
+    subscribeRealtime(user);
+  }
+
+  async function handleSignIn() {
+    if (!supabaseClient) return setAuthFeedback('Supabase client unavailable offline.', 'error');
+    const email = el.authEmailInput.value.trim();
+    const password = el.authPasswordInput.value;
+    if (!email || !password) return;
+    setAuthFeedback('Signing in...');
+    el.btnAuthSignIn.disabled = true;
+    const { data, error } = await supabaseClient.auth.signInWithPassword({ email, password });
+    el.btnAuthSignIn.disabled = false;
+    if (error) return setAuthFeedback(error.message, 'error');
+    setAuthFeedback('');
+    el.authPasswordInput.value = '';
+    await handleSignedInUser(data.user);
+    showToast('Signed in & synced');
+  }
+
+  async function handleSignUp() {
+    if (!supabaseClient) return setAuthFeedback('Supabase client unavailable offline.', 'error');
+    const email = el.authEmailInput.value.trim();
+    const password = el.authPasswordInput.value;
+    if (!email || password.length < 6) {
+      return setAuthFeedback('Enter a valid email and 6+ char password.', 'error');
+    }
+    setAuthFeedback('Creating account...');
+    el.btnAuthSignUp.disabled = true;
+    const { data, error } = await supabaseClient.auth.signUp({ email, password });
+    el.btnAuthSignUp.disabled = false;
+    if (error) return setAuthFeedback(error.message, 'error');
+    if (data.session && data.user) {
+      setAuthFeedback('');
+      el.authPasswordInput.value = '';
+      await handleSignedInUser(data.user);
+      showToast('Account created & synced');
+    } else {
+      setAuthFeedback('Check your email to confirm your account, then sign in.', 'ok');
+    }
+  }
+
+  async function handleSignOut() {
+    if (!supabaseClient) return;
+    if (pushTimer) clearTimeout(pushTimer);
+    unsubscribeRealtime();
+    await supabaseClient.auth.signOut().catch(() => {});
+    currentUser = null;
+    pendingCloudPush = false;
+    renderAuthUI();
+    showToast('Signed out — local data kept');
+  }
+
+  async function initSupabase() {
+    if (!window.supabase || typeof window.supabase.createClient !== 'function') {
+      setSyncStatus('local', 'LOCAL ONLY');
+      return;
+    }
+    try {
+      supabaseClient = window.supabase.createClient(SB_CFG.SUPABASE_URL, SB_CFG.SUPABASE_ANON_KEY);
+      const { data } = await supabaseClient.auth.getSession();
+      if (data && data.session && data.session.user) {
+        await handleSignedInUser(data.session.user);
+      } else {
+        renderAuthUI();
+      }
+      supabaseClient.auth.onAuthStateChange((_event, session) => {
+        const nextUser = session && session.user ? session.user : null;
+        if (nextUser && (!currentUser || currentUser.id !== nextUser.id)) {
+          handleSignedInUser(nextUser);
+        } else if (!nextUser && currentUser) {
+          currentUser = null;
+          unsubscribeRealtime();
+          renderAuthUI();
+        }
+      });
+    } catch {
+      setSyncStatus('local', 'LOCAL ONLY');
+    }
   }
 
   function init() {
@@ -1340,6 +1649,7 @@
     checkDailyReset();
     bindEvents();
     renderAll();
+    initSupabase();
     if ('serviceWorker' in navigator && location.protocol !== 'file:') {
       window.addEventListener('load', () => navigator.serviceWorker.register('./service-worker.js').catch(() => {}));
     }

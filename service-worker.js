@@ -1,8 +1,9 @@
-const CACHE_NAME = 'lowk-pwa-v2';
+const CACHE_NAME = 'lowk-pwa-v3';
 const APP_SHELL = [
   './',
   './index.html',
   './style.css',
+  './supabase-config.js',
   './app.js',
   './manifest.json',
   './icons/icon.svg',
@@ -35,6 +36,8 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(event.request.url);
   if (url.origin !== self.location.origin) return;
+  // Never intercept Digital Asset Links verification on Android TWA
+  if (url.pathname.includes('/.well-known/')) return;
 
   event.respondWith(
     caches.match(event.request).then((cached) => {

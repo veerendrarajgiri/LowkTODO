@@ -1522,3 +1522,82 @@ input[type="range"]::-webkit-slider-thumb {
   text-transform: uppercase;
   letter-spacing: 0.06em;
 }
+
+/* =========================================================
+   SUPABASE AUTH & CLOUD SYNC (MATTE EDITORIAL)
+   ========================================================= */
+.sync-status {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  padding-bottom: 2px;
+  border-bottom: 1px solid var(--hairline-strong);
+  white-space: nowrap;
+}
+
+.sync-status[data-state="synced"] {
+  color: var(--habit);
+  border-bottom-color: var(--habit);
+}
+
+.sync-status[data-state="syncing"] {
+  color: var(--imp);
+  border-bottom-color: var(--imp);
+}
+
+.sync-status[data-state="error"] {
+  color: var(--urgent);
+  border-bottom-color: var(--urgent);
+}
+
+.auth-form {
+  margin-top: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.auth-actions {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 14px;
+}
+
+.auth-btn-group {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.auth-feedback {
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  color: var(--ink-muted);
+}
+
+.auth-feedback.is-error {
+  color: var(--urgent);
+}
+
+.auth-feedback.is-ok {
+  color: var(--habit);
+}
+
+.auth-signed-in {
+  margin-top: 18px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.auth-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
