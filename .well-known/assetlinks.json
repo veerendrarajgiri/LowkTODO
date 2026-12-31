@@ -1,0 +1,8 @@
+[{
+      "relation": ["delegate_permission/common.handle_all_urls"],
+      "target": {
+        "namespace": "android_app",
+        "package_name": "io.github.veerendrarajgiri.twa",
+        "sha256_cert_fingerprints": ["60:1B:DF:41:99:E3:61:73:52:33:93:3C:2A:F8:4B:51:71:F7:C0:38:26:12:C5:B1:FC:D2:7D:D0:F4:61:6C:88"]
+      }
+    }]
