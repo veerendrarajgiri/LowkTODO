@@ -20,6 +20,7 @@
     bolt: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
     boltFilled: '<svg viewBox="0 0 24 24" fill="currentColor" stroke="currentColor" stroke-width="1.4" stroke-linejoin="round"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>',
     trash: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>',
+    restore: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg>',
     edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>'
   };
 
@@ -95,6 +96,30 @@
     ];
   }
 
+  function normalizeTask(t) {
+    if (!t || typeof t !== 'object') return t;
+    const isDaily = t.listId === 'daily';
+    const finished = isDaily ? false : Boolean(t.finished !== undefined ? t.finished : t.completed);
+    const isImportant = isDaily
+      ? false
+      : typeof t.isImportant === 'boolean'
+      ? t.isImportant
+      : t.listId === 'important';
+    const isDoRightNow = isDaily
+      ? false
+      : typeof t.isDoRightNow === 'boolean'
+      ? t.isDoRightNow
+      : t.listId === 'urgent';
+    return {
+      ...t,
+      finished,
+      finishedAt: finished ? (t.finishedAt || null) : null,
+      completed: isDaily ? Boolean(t.completed) : finished,
+      isImportant,
+      isDoRightNow
+    };
+  }
+
   function buildSeedState() {
     const today = new Date();
     const todayKey = toDateKey(today);
@@ -122,16 +147,16 @@
         { id: 'topic_errands', name: 'Errands' }
       ],
       tasks: [
-        { id: uid('t'), title: 'Submit OS lab report PDF', notes: 'Double-check scheduling diagrams and upload to the course portal.', listId: 'urgent', deadline: toDateKey(addDays(today, 1)), completed: false, createdAt: Date.now() - 86400000 * 3 },
-        { id: uid('t'), title: 'Pay electricity bill', notes: 'Before late fee triggers on the utility portal.', listId: 'urgent', deadline: toDateKey(addDays(today, 2)), completed: false, createdAt: Date.now() - 86400000 * 2 },
-        { id: uid('t'), title: 'Plan next week sprint milestones', notes: 'Prioritize top 3 deliverables and block deep-work slots.', listId: 'important', deadline: toDateKey(addDays(today, 5)), completed: false, createdAt: Date.now() - 86400000 * 2 },
-        { id: uid('t'), title: 'Prepare slides for Friday demo', notes: 'Keep it under 8 slides with a live walkthrough.', listId: 'important', deadline: toDateKey(addDays(today, 8)), completed: false, createdAt: Date.now() - 86400000 },
+        { id: uid('t'), title: 'Submit OS lab report PDF', notes: 'Double-check scheduling diagrams and upload to the course portal.', listId: 'urgent', deadline: toDateKey(addDays(today, 1)), completed: false, finished: false, finishedAt: null, isImportant: true, isDoRightNow: true, createdAt: Date.now() - 86400000 * 3 },
+        { id: uid('t'), title: 'Pay electricity bill', notes: 'Before late fee triggers on the utility portal.', listId: 'urgent', deadline: toDateKey(addDays(today, 2)), completed: false, finished: false, finishedAt: null, isImportant: false, isDoRightNow: true, createdAt: Date.now() - 86400000 * 2 },
+        { id: uid('t'), title: 'Plan next week sprint milestones', notes: 'Prioritize top 3 deliverables and block deep-work slots.', listId: 'important', deadline: toDateKey(addDays(today, 5)), completed: false, finished: false, finishedAt: null, isImportant: true, isDoRightNow: false, createdAt: Date.now() - 86400000 * 2 },
+        { id: uid('t'), title: 'Prepare slides for Friday demo', notes: 'Keep it under 8 slides with a live walkthrough.', listId: 'important', deadline: toDateKey(addDays(today, 8)), completed: false, finished: false, finishedAt: null, isImportant: true, isDoRightNow: false, createdAt: Date.now() - 86400000 },
         { id: uid('h'), title: 'Workout', notes: '35 min strength training or core session.', listId: 'daily', deadline: null, completed: false, history: makeHistory([3, 7, 11], false), createdAt: Date.now() - 86400000 * 15 },
         { id: uid('h'), title: 'Study', notes: 'Focused 60-minute deep study block, phone away.', listId: 'daily', deadline: null, completed: true, history: makeHistory([5, 10], true), createdAt: Date.now() - 86400000 * 15 },
         { id: uid('h'), title: 'Evening Walk', notes: '20 minutes outside after dinner.', listId: 'daily', deadline: null, completed: false, history: makeHistory([2, 6, 9, 13], false), createdAt: Date.now() - 86400000 * 15 },
-        { id: uid('t'), title: 'Review DBMS normalization notes', notes: 'Focus on 3NF and BCNF practice questions.', listId: 'topic_college', deadline: toDateKey(addDays(today, 2)), completed: false, createdAt: Date.now() - 86400000 },
-        { id: uid('t'), title: 'Ship dark mode polish for portfolio', notes: 'Tweak spacing and verify mobile breakpoints.', listId: 'topic_projects', deadline: null, completed: false, createdAt: Date.now() - 86400000 * 2 },
-        { id: uid('t'), title: 'Pick up prescription & groceries', notes: 'Oats, berries, coffee beans, and cold brew filter.', listId: 'topic_errands', deadline: null, completed: false, createdAt: Date.now() - 86400000 }
+        { id: uid('t'), title: 'Review DBMS normalization notes', notes: 'Focus on 3NF and BCNF practice questions.', listId: 'topic_college', deadline: toDateKey(addDays(today, 2)), completed: false, finished: false, finishedAt: null, isImportant: false, isDoRightNow: false, createdAt: Date.now() - 86400000 },
+        { id: uid('t'), title: 'Ship dark mode polish for portfolio', notes: 'Tweak spacing and verify mobile breakpoints.', listId: 'topic_projects', deadline: null, completed: false, finished: false, finishedAt: null, isImportant: false, isDoRightNow: false, createdAt: Date.now() - 86400000 * 2 },
+        { id: uid('t'), title: 'Pick up prescription & groceries', notes: 'Oats, berries, coffee beans, and cold brew filter.', listId: 'topic_errands', deadline: null, completed: false, finished: false, finishedAt: null, isImportant: false, isDoRightNow: false, createdAt: Date.now() - 86400000 }
       ]
     };
   }
@@ -144,6 +169,8 @@
   let bannerTimer = null;
   let midnightTimer = null;
   let nudgeTicker = null;
+  const crumplingTaskIds = new Set();
+  const finishedOpenSections = new Set();
 
   function loadState() {
     try {
@@ -174,7 +201,7 @@
         },
         nudges: Array.isArray(p.nudges) ? p.nudges : buildSeedNudges(),
         lists: Array.isArray(p.lists) ? p.lists : [],
-        tasks: Array.isArray(p.tasks) ? p.tasks : []
+        tasks: Array.isArray(p.tasks) ? p.tasks.map(normalizeTask) : []
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(migrated));
       return migrated;
@@ -575,7 +602,7 @@
      ========================================================= */
   function getDueSoonTasks() {
     return state.tasks
-      .filter((t) => !t.completed && t.listId !== 'daily' && t.deadline)
+      .filter((t) => !t.finished && !t.completed && t.listId !== 'daily' && t.deadline)
       .map((t) => ({ task: t, daysLeft: diffDaysFromToday(t.deadline) }))
       .filter((x) => x.daysLeft !== null && x.daysLeft <= 3)
       .sort((a, b) => a.daysLeft - b.daysLeft);
@@ -626,9 +653,12 @@
   function sortTasks(list) {
     const todayKey = toDateKey();
     return [...list].sort((a, b) => {
-      const aDone = a.listId === 'daily' ? isHabitDoneOn(a, todayKey) : a.completed;
-      const bDone = b.listId === 'daily' ? isHabitDoneOn(b, todayKey) : b.completed;
+      const aDone = a.listId === 'daily' ? isHabitDoneOn(a, todayKey) : Boolean(a.finished || a.completed);
+      const bDone = b.listId === 'daily' ? isHabitDoneOn(b, todayKey) : Boolean(b.finished || b.completed);
       if (aDone !== bDone) return aDone ? 1 : -1;
+      if (aDone && bDone && a.finishedAt && b.finishedAt) {
+        return String(b.finishedAt).localeCompare(String(a.finishedAt));
+      }
       if (a.deadline && b.deadline && a.deadline !== b.deadline) return a.deadline.localeCompare(b.deadline);
       if (a.deadline && !b.deadline) return -1;
       if (!a.deadline && b.deadline) return 1;
@@ -641,33 +671,89 @@
      ========================================================= */
   function renderTaskRow(task) {
     const isDaily = task.listId === 'daily';
-    const isDone = isDaily ? isHabitDoneOn(task, toDateKey()) : task.completed;
-    const dl = !isDaily ? formatDeadlineText(task.deadline, isDone) : null;
-    const dueSoon = Boolean(dl && dl.cls && !isDone);
+    const isFinished = !isDaily && Boolean(task.finished || task.completed);
+    const isDone = isDaily ? isHabitDoneOn(task, toDateKey()) : isFinished;
+    const dl = !isDaily ? formatDeadlineText(task.deadline, isFinished) : null;
+    const dueSoon = Boolean(dl && dl.cls && !isFinished);
     const streak = isDaily ? getHabitStreak(task) : 0;
 
+    if (isFinished) {
+      return `
+        <article class="task-row is-finished" data-task-id="${escapeHtml(task.id)}">
+          <div class="task-body" data-action="edit">
+            <h3 class="task-title">${escapeHtml(task.title)}</h3>
+            ${task.notes ? `<p class="task-notes">${escapeHtml(task.notes)}</p>` : ''}
+            ${dl ? `<div class="task-meta"><span>${escapeHtml(dl.text)}</span></div>` : ''}
+          </div>
+          <div class="task-actions">
+            <button class="action-icon restore-btn" data-action="restore" type="button" title="Restore task" aria-label="Restore task">${ICONS.restore}<span>Restore</span></button>
+            <button class="action-icon delete-btn" data-action="delete" type="button" title="Delete permanently" aria-label="Delete permanently">${ICONS.trash}</button>
+          </div>
+        </article>
+      `;
+    }
+
+    if (isDaily) {
+      return `
+        <article class="task-row ${isDone ? 'completed' : ''}" data-task-id="${escapeHtml(task.id)}">
+          <button class="check-btn habit-check ${isDone ? 'checked' : ''}" data-action="toggle" type="button" aria-label="Toggle habit">${ICONS.check}</button>
+          <div class="task-body" data-action="edit">
+            <h3 class="task-title">${escapeHtml(task.title)}</h3>
+            ${task.notes ? `<p class="task-notes">${escapeHtml(task.notes)}</p>` : ''}
+            <div class="task-meta"><span>${streak > 0 ? `${streak}d streak` : 'Resets midnight'}</span></div>
+          </div>
+          <div class="task-actions">
+            <button class="action-icon delete-btn" data-action="delete" type="button" title="Delete permanently" aria-label="Delete permanently">${ICONS.trash}</button>
+          </div>
+        </article>
+      `;
+    }
+
+    const isImp = Boolean(task.isImportant);
+    const isUrg = Boolean(task.isDoRightNow);
+
     return `
-      <article class="task-row ${isDone ? 'completed' : ''} ${dueSoon ? 'due-soon' : ''}" data-task-id="${escapeHtml(task.id)}">
-        <button class="check-btn ${isDaily ? 'habit-check' : ''} ${isDone ? 'checked' : ''}" data-action="toggle" type="button" aria-label="Toggle complete">${ICONS.check}</button>
+      <article class="task-row ${dueSoon ? 'due-soon' : ''}" data-task-id="${escapeHtml(task.id)}">
+        <button class="check-btn" data-action="finish" type="button" title="Finish task" aria-label="Finish task">${ICONS.check}</button>
         <div class="task-body" data-action="edit">
           <h3 class="task-title">${escapeHtml(task.title)}</h3>
           ${task.notes ? `<p class="task-notes">${escapeHtml(task.notes)}</p>` : ''}
-          ${
-            dl || isDaily
-              ? `<div class="task-meta">
-                  ${dl ? `<span class="task-meta-date ${dl.cls}">${escapeHtml(dl.text)}</span>` : ''}
-                  ${isDaily ? `<span>${streak > 0 ? `${streak}d streak` : 'Resets midnight'}</span>` : ''}
-                </div>`
-              : ''
-          }
+          ${dl ? `<div class="task-meta"><span class="task-meta-date ${dl.cls}">${escapeHtml(dl.text)}</span></div>` : ''}
         </div>
         <div class="task-actions">
-          <button class="action-icon promote-imp ${task.listId === 'important' ? 'is-active' : ''}" data-action="${task.listId === 'important' ? 'edit' : 'promote-imp'}" type="button" title="Move to Imp Tasks">${task.listId === 'important' ? ICONS.starFilled : ICONS.star}</button>
-          <button class="action-icon promote-urgent ${task.listId === 'urgent' ? 'is-active' : ''}" data-action="${task.listId === 'urgent' ? 'edit' : 'promote-urgent'}" type="button" title="Move to Do Right Now">${task.listId === 'urgent' ? ICONS.boltFilled : ICONS.bolt}</button>
-          <button class="action-icon delete-btn" data-action="delete" type="button" title="Delete">${ICONS.trash}</button>
+          <button class="action-icon finish-btn" data-action="finish" type="button" title="Finish task" aria-label="Finish task">${ICONS.check}</button>
+          <button class="action-icon promote-imp ${isImp ? 'is-active' : ''}" data-action="toggle-imp" type="button" title="${isImp ? 'Remove from Imp Tasks' : 'Add to Imp Tasks'}" aria-pressed="${isImp}">${isImp ? ICONS.starFilled : ICONS.star}</button>
+          <button class="action-icon promote-urgent ${isUrg ? 'is-active' : ''}" data-action="toggle-urgent" type="button" title="${isUrg ? 'Remove from Do Right Now' : 'Add to Do Right Now'}" aria-pressed="${isUrg}">${isUrg ? ICONS.boltFilled : ICONS.bolt}</button>
+          <button class="action-icon delete-btn" data-action="delete" type="button" title="Delete permanently" aria-label="Delete permanently">${ICONS.trash}</button>
         </div>
       </article>
     `;
+  }
+
+  function renderSectionWithFinished(sectionKey, tasks, emptyText) {
+    const active = sortTasks(tasks.filter((t) => !t.finished && !t.completed));
+    const finished = sortTasks(tasks.filter((t) => t.finished || t.completed));
+    const isOpen = finishedOpenSections.has(sectionKey) ? 'open' : '';
+
+    const activeHtml = active.length
+      ? active.map(renderTaskRow).join('')
+      : `<div class="empty-state">${emptyText}</div>`;
+
+    const finishedHtml = finished.length
+      ? `
+        <details class="finished-section" data-finished-section="${escapeHtml(sectionKey)}" ${isOpen}>
+          <summary class="finished-summary">
+            <span>Finished · ${finished.length}</span>
+            <span class="finished-summary-chevron">›</span>
+          </summary>
+          <div class="finished-list">
+            ${finished.map(renderTaskRow).join('')}
+          </div>
+        </details>
+      `
+      : '';
+
+    return activeHtml + finishedHtml;
   }
 
   function getDayOfYear(date = new Date()) {
@@ -708,7 +794,7 @@
 
   function renderHomeAndDrawer() {
     const todayKey = toDateKey();
-    const activeTasks = state.tasks.filter((t) => t.listId !== 'daily' && !t.completed).length;
+    const activeTasks = state.tasks.filter((t) => t.listId !== 'daily' && !t.finished && !t.completed).length;
     const dailyAll = state.tasks.filter((t) => t.listId === 'daily');
     const dailyDone = dailyAll.filter((t) => isHabitDoneOn(t, todayKey)).length;
 
@@ -716,14 +802,14 @@
     el.homeDailyCount.textContent = `${dailyDone} / ${dailyAll.length}`;
     renderHomeWidgets();
 
-    el.navCountUrgent.textContent = String(state.tasks.filter((t) => t.listId === 'urgent' && !t.completed).length);
-    el.navCountImportant.textContent = String(state.tasks.filter((t) => t.listId === 'important' && !t.completed).length);
+    el.navCountUrgent.textContent = String(state.tasks.filter((t) => t.listId !== 'daily' && !t.finished && !t.completed && t.isDoRightNow).length);
+    el.navCountImportant.textContent = String(state.tasks.filter((t) => t.listId !== 'daily' && !t.finished && !t.completed && t.isImportant).length);
     el.navCountDaily.textContent = `${dailyDone}/${dailyAll.length}`;
     el.drawerDate.textContent = new Date().toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
 
     el.drawerCustomLists.innerHTML = state.lists
       .map((list) => {
-        const count = state.tasks.filter((t) => t.listId === list.id && !t.completed).length;
+        const count = state.tasks.filter((t) => t.listId === list.id && !t.finished && !t.completed).length;
         const active = currentView === 'topic' && activeTopicId === list.id ? 'active' : '';
         return `
           <div class="drawer-custom-row">
@@ -753,20 +839,20 @@
   }
 
   function renderTaskViews() {
-    const urgent = sortTasks(state.tasks.filter((t) => t.listId === 'urgent'));
-    const imp = sortTasks(state.tasks.filter((t) => t.listId === 'important'));
+    const urgent = state.tasks.filter((t) => t.listId !== 'daily' && t.isDoRightNow);
+    const imp = state.tasks.filter((t) => t.listId !== 'daily' && t.isImportant);
     const daily = sortTasks(state.tasks.filter((t) => t.listId === 'daily'));
 
-    el.urgentTaskList.innerHTML = urgent.length ? urgent.map(renderTaskRow).join('') : '<div class="empty-state">Clear slate — no urgent deadlines.</div>';
-    el.importantTaskList.innerHTML = imp.length ? imp.map(renderTaskRow).join('') : '<div class="empty-state">Star any task from your lists to promote it here.</div>';
+    el.urgentTaskList.innerHTML = renderSectionWithFinished('urgent', urgent, 'Clear slate — no urgent deadlines.');
+    el.importantTaskList.innerHTML = renderSectionWithFinished('important', imp, 'Star any task from your lists to promote it here.');
     el.dailyTaskList.innerHTML = daily.length ? daily.map(renderTaskRow).join('') : '<div class="empty-state">No daily habits yet.</div>';
 
     if (currentView === 'topic' && activeTopicId) {
       const list = state.lists.find((l) => l.id === activeTopicId);
       if (list) {
         el.topicViewTitle.textContent = list.name;
-        const items = sortTasks(state.tasks.filter((t) => t.listId === list.id));
-        el.topicTaskList.innerHTML = items.length ? items.map(renderTaskRow).join('') : `<div class="empty-state">Nothing in ${escapeHtml(list.name)} yet.</div>`;
+        const items = state.tasks.filter((t) => t.listId === list.id);
+        el.topicTaskList.innerHTML = renderSectionWithFinished(`topic:${list.id}`, items, `Nothing in ${escapeHtml(list.name)} yet.`);
       }
     }
   }
@@ -1160,11 +1246,34 @@
         const t = state.tasks.find((x) => x.id === id);
         if (t) {
           t.title = title; t.notes = notes; t.listId = listId; t.deadline = deadline;
-          if (listId === 'daily') { if (!t.history) t.history = {}; t.completed = Boolean(t.history[toDateKey()]); }
+          if (listId === 'daily') {
+            if (!t.history) t.history = {};
+            t.completed = Boolean(t.history[toDateKey()]);
+            t.finished = false;
+            t.finishedAt = null;
+            t.isImportant = false;
+            t.isDoRightNow = false;
+          } else {
+            if (listId === 'urgent') t.isDoRightNow = true;
+            if (listId === 'important') t.isImportant = true;
+          }
         }
         showToast('Task updated');
       } else {
-        state.tasks.unshift({ id: uid(listId === 'daily' ? 'h' : 't'), title, notes, listId, deadline, completed: false, history: listId === 'daily' ? {} : undefined, createdAt: Date.now() });
+        state.tasks.unshift(normalizeTask({
+          id: uid(listId === 'daily' ? 'h' : 't'),
+          title,
+          notes,
+          listId,
+          deadline,
+          completed: false,
+          finished: false,
+          finishedAt: null,
+          isImportant: listId === 'important',
+          isDoRightNow: listId === 'urgent',
+          history: listId === 'daily' ? {} : undefined,
+          createdAt: Date.now()
+        }));
         showToast('Task added');
       }
       saveState(); closeAllSheets(); renderAll();
@@ -1204,7 +1313,12 @@
     el.btnDeleteList.addEventListener('click', () => {
       const id = el.listIdInput.value;
       if (!id) return;
-      state.tasks.forEach((t) => { if (t.listId === id) t.listId = 'important'; });
+      state.tasks.forEach((t) => {
+        if (t.listId === id) {
+          t.listId = 'important';
+          if (!t.isDoRightNow) t.isImportant = true;
+        }
+      });
       state.lists = state.lists.filter((l) => l.id !== id);
       saveState(); closeAllSheets(); switchView('important');
       showToast('List deleted (tasks moved to Imp Tasks)');
@@ -1257,16 +1371,49 @@
           if (t.history[todayKey]) delete t.history[todayKey];
           else t.history[todayKey] = true;
           t.completed = Boolean(t.history[todayKey]);
-        } else t.completed = !t.completed;
-        saveState(); renderAll();
+          saveState(); renderAll();
+        }
+      } else if (action === 'finish') {
+        if (t.listId === 'daily' || t.finished || crumplingTaskIds.has(id)) return;
+        crumplingTaskIds.add(id);
+        row.classList.add('is-crumpling');
+        setTimeout(() => {
+          crumplingTaskIds.delete(id);
+          t.finished = true;
+          t.completed = true;
+          t.finishedAt = new Date().toISOString();
+          saveState();
+          renderAll();
+          if (!el.alertsSheet.classList.contains('hidden')) openAlertsSheet();
+          showToast('Finished', 'Undo', () => {
+            t.finished = false;
+            t.completed = false;
+            t.finishedAt = null;
+            saveState();
+            renderAll();
+          });
+        }, 440);
+        return;
+      } else if (action === 'restore') {
+        if (t.listId === 'daily') return;
+        t.finished = false;
+        t.completed = false;
+        t.finishedAt = null;
+        saveState();
+        renderAll();
+        showToast('Task restored');
       } else if (action === 'edit') {
         openTaskSheet(id);
-      } else if (action === 'promote-imp' || action === 'promote-urgent') {
-        const target = action === 'promote-imp' ? 'important' : 'urgent';
-        const prev = t.listId;
-        t.listId = target;
-        saveState(); renderAll();
-        showToast(target === 'important' ? 'Moved to Imp Tasks' : 'Moved to Do Right Now', 'Undo', () => { t.listId = prev; saveState(); renderAll(); });
+      } else if (action === 'toggle-imp') {
+        t.isImportant = !t.isImportant;
+        saveState();
+        renderAll();
+        showToast(t.isImportant ? 'Added to Imp Tasks' : 'Removed from Imp Tasks');
+      } else if (action === 'toggle-urgent') {
+        t.isDoRightNow = !t.isDoRightNow;
+        saveState();
+        renderAll();
+        showToast(t.isDoRightNow ? 'Added to Do Right Now' : 'Removed from Do Right Now');
       } else if (action === 'delete') {
         const idx = state.tasks.findIndex((x) => x.id === id);
         const [removed] = state.tasks.splice(idx, 1);
@@ -1275,7 +1422,17 @@
       }
       if (!el.alertsSheet.classList.contains('hidden')) openAlertsSheet();
     };
-    [el.urgentTaskList, el.importantTaskList, el.dailyTaskList, el.topicTaskList, el.alertsSheetBody].forEach((c) => c.addEventListener('click', onTaskClick));
+    const onFinishedToggle = (e) => {
+      const details = e.target;
+      if (!details || !details.matches || !details.matches('details[data-finished-section]')) return;
+      const key = details.dataset.finishedSection;
+      if (details.open) finishedOpenSections.add(key);
+      else finishedOpenSections.delete(key);
+    };
+    [el.urgentTaskList, el.importantTaskList, el.dailyTaskList, el.topicTaskList, el.alertsSheetBody].forEach((c) => {
+      c.addEventListener('click', onTaskClick);
+      c.addEventListener('toggle', onFinishedToggle, true);
+    });
 
     // Calendar events
     el.btnPrevMonth.addEventListener('click', () => { calendarCursor = new Date(calendarCursor.getFullYear(), calendarCursor.getMonth() - 1, 1); renderCalendar(); });
@@ -1455,7 +1612,7 @@
         },
         nudges: Array.isArray(remoteData.nudges) ? remoteData.nudges : buildSeedNudges(),
         lists: Array.isArray(remoteData.lists) ? remoteData.lists : [],
-        tasks: Array.isArray(remoteData.tasks) ? remoteData.tasks : []
+        tasks: Array.isArray(remoteData.tasks) ? remoteData.tasks.map(normalizeTask) : []
       };
       localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       applyTheme(state.theme);

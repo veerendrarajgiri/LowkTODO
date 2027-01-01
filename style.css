@@ -945,6 +945,123 @@ body.is-home .page-main {
   color: var(--urgent);
 }
 
+.action-icon.finish-btn:hover {
+  color: var(--habit);
+}
+
+.action-icon.restore-btn {
+  width: auto;
+  padding: 0 8px;
+  gap: 5px;
+  display: inline-flex;
+  align-items: center;
+  font-family: var(--font-mono);
+  font-size: 0.66rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  color: var(--ink-muted);
+}
+
+.action-icon.restore-btn:hover {
+  color: var(--ink);
+}
+
+/* Paper-Crumple Completion Animation (triggered ONLY on Finish click) */
+@keyframes paperCrumple {
+  0% {
+    opacity: 1;
+    transform: perspective(600px) scale(1) rotate(0deg) skew(0deg, 0deg);
+    filter: contrast(1);
+  }
+  28% {
+    opacity: 0.94;
+    transform: perspective(600px) scale(0.95, 0.88) rotate(-2.2deg) skew(-5deg, 2deg);
+    filter: contrast(1.06);
+  }
+  62% {
+    opacity: 0.55;
+    transform: perspective(600px) scale(0.76, 0.58) rotate(3.6deg) skew(9deg, -4deg);
+    filter: contrast(1.1);
+  }
+  100% {
+    opacity: 0;
+    transform: perspective(600px) scale(0.42, 0.14) rotate(-5deg) skew(-14deg, 6deg);
+    max-height: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    border-bottom-color: transparent;
+  }
+}
+
+.task-row.is-crumpling {
+  pointer-events: none;
+  overflow: hidden;
+  transform-origin: center center;
+  animation: paperCrumple 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) forwards;
+}
+
+/* Dedicated Finished Subsection (per list / priority section) */
+.finished-section {
+  margin-top: 28px;
+  border-top: 1px solid var(--hairline);
+}
+
+.finished-summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 4px;
+  font-family: var(--font-mono);
+  font-size: 0.7rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-faint);
+  transition: color 0.14s ease;
+}
+
+.finished-summary::-webkit-details-marker {
+  display: none;
+}
+
+.finished-summary:hover {
+  color: var(--ink-muted);
+}
+
+.finished-summary-chevron {
+  transition: transform 0.18s ease;
+  font-size: 0.85rem;
+}
+
+.finished-section[open] .finished-summary-chevron {
+  transform: rotate(90deg);
+}
+
+.finished-list {
+  display: flex;
+  flex-direction: column;
+}
+
+.task-row.is-finished {
+  opacity: 0.52;
+}
+
+.task-row.is-finished:hover {
+  opacity: 0.76;
+}
+
+.task-row.is-finished .task-title {
+  text-decoration: line-through;
+  text-decoration-thickness: 1px;
+  text-decoration-color: var(--ink-muted);
+  color: var(--ink-muted);
+}
+
+.task-row.is-finished .task-notes {
+  color: var(--ink-faint);
+}
+
 .empty-state {
   padding: 36px 0;
   color: var(--ink-muted);
