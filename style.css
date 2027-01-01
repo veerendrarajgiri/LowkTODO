@@ -970,26 +970,33 @@ body.is-home .page-main {
 @keyframes paperCrumple {
   0% {
     opacity: 1;
-    transform: perspective(600px) scale(1) rotate(0deg) skew(0deg, 0deg);
-    filter: contrast(1);
+    transform: perspective(800px) scale(1) rotateZ(0deg) rotateX(0deg) rotateY(0deg);
+    clip-path: polygon(0% 0%, 50% 0%, 100% 0%, 100% 50%, 100% 100%, 50% 100%, 0% 100%, 0% 50%);
+    background-color: var(--bg-hover);
   }
-  28% {
-    opacity: 0.94;
-    transform: perspective(600px) scale(0.95, 0.88) rotate(-2.2deg) skew(-5deg, 2deg);
-    filter: contrast(1.06);
+  25% {
+    opacity: 1;
+    transform: perspective(800px) scale(0.92, 0.88) rotateZ(-2.5deg) rotateX(14deg) rotateY(-10deg) skew(-4deg, 2deg);
+    clip-path: polygon(3% 5%, 52% 0%, 96% 8%, 99% 54%, 94% 94%, 46% 99%, 5% 92%, 1% 48%);
+    background-color: rgba(234, 232, 225, 0.12);
   }
-  62% {
-    opacity: 0.55;
-    transform: perspective(600px) scale(0.76, 0.58) rotate(3.6deg) skew(9deg, -4deg);
-    filter: contrast(1.1);
+  55% {
+    opacity: 0.88;
+    transform: perspective(800px) scale(0.62, 0.56) rotateZ(7deg) rotateX(34deg) rotateY(18deg) skew(12deg, -6deg);
+    clip-path: polygon(16% 8%, 54% 19%, 86% 6%, 78% 55%, 91% 88%, 49% 76%, 12% 93%, 22% 46%);
+    background-color: rgba(234, 232, 225, 0.18);
+  }
+  82% {
+    opacity: 0.42;
+    transform: perspective(800px) scale(0.32, 0.28) rotateZ(-14deg) rotateX(48deg) rotateY(-24deg) skew(-18deg, 10deg);
+    clip-path: polygon(28% 20%, 58% 12%, 76% 32%, 82% 62%, 62% 84%, 36% 74%, 18% 58%, 24% 34%);
+    background-color: rgba(234, 232, 225, 0.1);
   }
   100% {
     opacity: 0;
-    transform: perspective(600px) scale(0.42, 0.14) rotate(-5deg) skew(-14deg, 6deg);
-    max-height: 0;
-    padding-top: 0;
-    padding-bottom: 0;
-    border-bottom-color: transparent;
+    transform: perspective(800px) scale(0.12, 0.08) rotateZ(-22deg) rotateX(60deg) rotateY(-30deg);
+    clip-path: polygon(40% 35%, 60% 32%, 68% 48%, 65% 64%, 50% 68%, 35% 62%, 32% 48%, 36% 38%);
+    background-color: transparent;
   }
 }
 
@@ -997,7 +1004,9 @@ body.is-home .page-main {
   pointer-events: none;
   overflow: hidden;
   transform-origin: center center;
-  animation: paperCrumple 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) forwards;
+  will-change: transform, opacity, clip-path;
+  border-bottom-color: transparent;
+  animation: paperCrumple 0.56s cubic-bezier(0.4, 0, 0.2, 1) forwards;
 }
 
 /* Dedicated Finished Subsection (per list / priority section) */

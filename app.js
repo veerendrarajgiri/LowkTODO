@@ -1376,6 +1376,9 @@
       } else if (action === 'finish') {
         if (t.listId === 'daily' || t.finished || crumplingTaskIds.has(id)) return;
         crumplingTaskIds.add(id);
+        // Restart animation cleanly if needed
+        row.classList.remove('is-crumpling');
+        void row.offsetWidth;
         row.classList.add('is-crumpling');
         setTimeout(() => {
           crumplingTaskIds.delete(id);
@@ -1392,7 +1395,7 @@
             saveState();
             renderAll();
           });
-        }, 440);
+        }, 560);
         return;
       } else if (action === 'restore') {
         if (t.listId === 'daily') return;

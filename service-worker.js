@@ -1,4 +1,4 @@
-const CACHE_NAME = 'lowk-pwa-v4';
+const CACHE_NAME = 'lowk-pwa-v5';
 const APP_SHELL = [
   './',
   './index.html',
@@ -39,36 +39,25 @@ self.addEventListener('fetch', (event) => {
   // Never intercept Digital Asset Links verification on Android TWA
   if (url.pathname.includes('/.well-known/')) return;
 
+  // Network-first for app shell so pushed updates show up immediately,
+  // with offline cache fallback.
   event.respondWith(
-    caches.match(event.request).then((cached) => {
-      if (cached) {
-        event.waitUntil(
-          fetch(event.request)
-            .then((response) => {
-              if (response && response.status === 200) {
-                const clone = response.clone();
-                caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-              }
-            })
-            .catch(() => {})
-        );
-        return cached;
-      }
-
-      return fetch(event.request)
-        .then((response) => {
-          if (response && response.status === 200) {
-            const clone = response.clone();
-            caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
-          }
-          return response;
-        })
-        .catch(() => {
+    fetch(event.request)
+      .then((response) => {
+        if (response && response.status === 200) {
+          const clone = response.clone();
+          caches.open(CACHE_NAME).then((cache) => cache.put(event.request, clone));
+        }
+        return response;
+      })
+      .catch(() => {
+        return caches.match(event.request).then((cached) => {
+          if (cached) return cached;
           if (event.request.mode === 'navigate') {
             return caches.match('./index.html');
           }
         });
-    })
+      })
   );
 });
 
